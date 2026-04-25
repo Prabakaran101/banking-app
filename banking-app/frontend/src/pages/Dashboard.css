@@ -1,0 +1,49 @@
+.dash-greeting { margin-bottom: 1.5rem; }
+
+.balance-hero {
+  background: var(--navy);
+  border-radius: var(--radius-lg);
+  padding: 1.75rem 2rem;
+  margin-bottom: 1.75rem;
+}
+.balance-label  { color: rgba(255,255,255,0.6); font-size: 0.85rem; margin-bottom: 8px; }
+.balance-amount { font-family: var(--font-serif); font-size: 2.75rem; color: #fff; }
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.75rem;
+}
+
+.accounts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.account-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1.25rem 1.5rem;
+  position: relative;
+  overflow: hidden;
+  transition: box-shadow 0.2s;
+}
+.account-card:hover { box-shadow: var(--shadow-md); }
+.account-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--navy), var(--gold));
+}
+.acc-top     { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem; }
+.acc-type    { font-size: 0.8rem; color: var(--text-2); text-transform: capitalize; font-weight: 500; margin-bottom: 2px; }
+.acc-number  { font-size: 0.75rem; color: var(--text-3); font-family: monospace; }
+.acc-balance { font-size: 1.6rem; font-weight: 600; color: var(--navy); }
+.acc-currency{ font-size: 0.78rem; color: var(--text-3); margin-top: 2px; }
+
+.stat-value-sm { font-size: 1.35rem !important; }

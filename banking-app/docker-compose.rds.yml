@@ -1,0 +1,61 @@
+version: "3.9"
+
+# ─────────────────────────────────────────────
+# PRODUCTION  (AWS RDS MySQL – no local db svc)
+# ─────────────────────────────────────────────
+# Before running:
+#   1. Create an RDS MySQL 8.0 instance in AWS
+#   2. Copy .env.rds.example → .env.rds and fill values
+#   3. Run:  docker-compose -f docker-compose.rds.yml --env-file .env.rds up -d
+# ─────────────────────────────────────────────
+services:
+  # ── Backend (points to RDS) ────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: banking_backend_prod
+    restart: unless-stopped
+    environment:
+      NODE_ENV:    production
+      PORT:        5000
+      DB_HOST:     ${RDS_ENDPOINT}          # e.g. mydb.xxxx.us-east-1.rds.amazonaws.com
+      DB_PORT:     ${RDS_PORT:-3306}
+      DB_NAME:     ${RDS_DB_NAME}
+      DB_USER:     ${RDS_USER}
+      DB_PASSWORD: ${RDS_PASSWORD}
+      DB_SSL:      "true"                   # RDS requires SSL
+      JWT_SECRET:  ${JWT_SECRET}
+      CORS_ORIGIN: ${FRONTEND_URL}
+    ports:
+      - "5000:5000"
+
+  # ── Frontend ───────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      target: production
+      args:
+        REACT_APP_API_URL: ${REACT_APP_API_URL}
+    container_name: banking_frontend_prod
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+
+  # ── Nginx ──────────────────────────────────
+  nginx:
+    image: nginx:alpine
+    container_name: banking_nginx_prod
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.prod.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/certs:/etc/nginx/certs:ro      # mount your SSL certs
+    depends_on:
+      - frontend
+      - backend

@@ -1,0 +1,86 @@
+version: "3.9"
+
+# ─────────────────────────────────────────────
+# LOCAL  DEVELOPMENT  (MySQL running in Docker)
+# ─────────────────────────────────────────────
+services:
+  # ── MySQL ──────────────────────────────────
+  db:
+    image: mysql:8.0
+    container_name: banking_db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-rootpassword}
+      MYSQL_DATABASE:      ${DB_NAME:-bankingdb}
+      MYSQL_USER:          ${DB_USER:-bankuser}
+      MYSQL_PASSWORD:      ${DB_PASSWORD:-bankpassword}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./scripts/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_ROOT_PASSWORD:-rootpassword}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # ── Backend ────────────────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: banking_backend
+    restart: unless-stopped
+    environment:
+      NODE_ENV:    development
+      PORT:        5000
+      DB_HOST:     db
+      DB_PORT:     3306
+      DB_NAME:     ${DB_NAME:-bankingdb}
+      DB_USER:     ${DB_USER:-bankuser}
+      DB_PASSWORD: ${DB_PASSWORD:-bankpassword}
+      JWT_SECRET:  ${JWT_SECRET:-supersecretjwtkey_changeinprod}
+      CORS_ORIGIN: http://localhost:3000
+    ports:
+      - "5000:5000"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+
+  # ── Frontend ───────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      target: development
+    container_name: banking_frontend
+    restart: unless-stopped
+    environment:
+      REACT_APP_API_URL: http://localhost:5000/api
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+
+  # ── Nginx reverse proxy ───────────────────
+  nginx:
+    image: nginx:alpine
+    container_name: banking_nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/nginx.dev.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - frontend
+      - backend
+
+volumes:
+  mysql_data:
